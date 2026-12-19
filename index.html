@@ -168,14 +168,14 @@
     /* Notification badge: Apple-style red circle, white SF numeral, straddling the icon's top-right corner */
     .dock-badge {
       position: absolute;
-      top: -4px; right: -4px;
+      top: -1px; right: -1px;
       min-width: 25px; height: 25px;
       padding: 0 7px;
       box-sizing: border-box;
       border-radius: 13px;
       background: linear-gradient(180deg, #ee5044 0%, #dd3d31 100%);
       color: #fff;
-      font: 600 16px/25px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+      font: 400 16px/25px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
       font-variant-numeric: tabular-nums;
       text-align: center;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -1128,7 +1128,7 @@
           { label: 'hello@mise-iq.com', href: 'mailto:hello@mise-iq.com' },
         ],
         description: 'Mise helps small and midsize businesses save time and simplify their operations through custom software, AI, and automation.',
-        skills: ['AI Enablement Training', 'Website Design', 'Custom Internal Tools'],
+        width: 440,
       },
       'bundlr': {
         company: 'Shopify APM take-home',
@@ -1264,6 +1264,8 @@
 
     // External link: blue text + diagonal arrow. A real <a href>, so right-click → Copy Link works.
     function linkHTML(l) {
+      // Email shown as plain text (no hyperlink)
+      if (l.href.startsWith('mailto:')) return `<span style="font-size:12px;font-weight:500;color:#333;">${l.label}</span>`;
       return `<a href="${l.href}" target="_blank" rel="noopener" style="
         font-size:12px;font-weight:500;color:#0071e3;text-decoration:none;
         display:inline-flex;align-items:center;gap:5px;">${l.label}
@@ -1445,7 +1447,7 @@
               return;
             }
             const d = EXPERIENCE_CONTENT[itemId] || {};
-            const w = MacWindow({ title: d.company || itemId, children: buildWindowContent(itemId, { name: '', folderIcon: exp.folderIcon }) });
+            const w = MacWindow({ title: d.company || itemId, width: d.width, children: buildWindowContent(itemId, { name: '', folderIcon: exp.folderIcon }) });
             openWindows[itemId] = w;
             w.addEventListener('close-window', () => delete openWindows[itemId]);
             winOpen(w, desktop);
@@ -1460,28 +1462,23 @@
         winOpen(win, desktop);
       }
 
-      // ── Click / double-click ──
-      let lastClickTime = 0;
+      // ── Click ──
       el.addEventListener('click', () => {
         if (didDrag) return; // drag ended — ignore
 
-        // Double-click detection
-        const now = Date.now();
-        if (now - lastClickTime < 400) {
-          el.classList.add('is-opened');
-          if (onOpen) {
-            onOpen();
-          } else if (openWindows[id]) {
-            if (openWindows[id]._minimized) {
-              openWindows[id].restore();
-            } else {
-              openWindows[id].style.zIndex = ++_zTop;
-            }
+        // Single or double click opens it (a second click just refocuses the open window)
+        el.classList.add('is-opened');
+        if (onOpen) {
+          onOpen();
+        } else if (openWindows[id]) {
+          if (openWindows[id]._minimized) {
+            openWindows[id].restore();
           } else {
-            openFolderWindow();
+            openWindows[id].style.zIndex = ++_zTop;
           }
+        } else {
+          openFolderWindow();
         }
-        lastClickTime = now;
       });
 
       // ── Keyboard: Enter/Space opens folder (Space prevented from scrolling) ──
@@ -1647,7 +1644,7 @@
         else openWindows[id].style.zIndex = ++_zTop;
         return;
       }
-      const win = MacWindow({ title: 'Mise', children: buildWindowContent('mise', { name: 'Mise', folderIcon: '' }) });
+      const win = MacWindow({ title: 'Mise', width: EXPERIENCE_CONTENT.mise.width, children: buildWindowContent('mise', { name: 'Mise', folderIcon: '' }) });
       win.querySelector('.mac-content').style.height = 'auto';
       openWindows[id] = win;
       win.addEventListener('close-window', () => delete openWindows[id]);
