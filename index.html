@@ -23,8 +23,6 @@
   <meta name="twitter:card"    content="summary_large_image" />
   <meta name="twitter:creator" content="@keanharr" />
 
-  <!-- Spotify iFrame API — loads async, does not block rendering -->
-  <script src="https://open.spotify.com/embed/iframe-api/v1" async></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -166,6 +164,24 @@
       z-index: 20;
     }
     .dock-icon:hover::before { opacity: 1; }
+
+    /* Notification badge: Apple-style red circle, white SF numeral, straddling the icon's top-right corner */
+    .dock-badge {
+      position: absolute;
+      top: -4px; right: -4px;
+      min-width: 25px; height: 25px;
+      padding: 0 7px;
+      box-sizing: border-box;
+      border-radius: 13px;
+      background: linear-gradient(180deg, #ee5044 0%, #dd3d31 100%);
+      color: #fff;
+      font: 600 16px/25px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+      pointer-events: none;
+      z-index: 2;
+    }
 
     .dock-divider {
       width: 1px;
@@ -338,13 +354,10 @@
       font: inherit;
       text-align: center;
     }
-    .desktop-icon:hover {
-      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.3));
-    }
     .desktop-icon.is-dragging,
     .desktop-icon.is-dragging:hover {
       transform: none;
-      filter: drop-shadow(0 10px 20px rgba(0,0,0,0.45));
+      filter: none;
       cursor: grabbing;
       will-change: left, top;
     }
@@ -362,13 +375,12 @@
     }
 
     .file-page {
-      position: absolute; inset: 7px;
+      position: absolute; inset: 4px;
       display: flex; align-items: center; justify-content: center;
     }
     .file-page img {
       width: 100%; height: 100%; object-fit: contain;
-      border-radius: 20px;
-      filter: drop-shadow(0 3px 8px rgba(0,0,0,0.45));
+      border-radius: 22%; /* same squircle proportion as the dock app icons */
     }
 
     .icon-label {
@@ -381,15 +393,6 @@
       width: 100%;
       line-height: 1.2;
       letter-spacing: 0.01em;
-    }
-
-    .desktop-icon.selected {
-      background: none;
-    }
-    .desktop-icon.selected .icon-label {
-      background: rgba(255, 255, 255, 0.22);
-      border-radius: 4px;
-      padding: 1px 6px;
     }
 
     /* ── Focus-visible styles ──────────────────────────────────
@@ -733,6 +736,23 @@
     .photos-prev-btn { left: 12px; }
     .photos-next-btn { right: 12px; }
 
+    /* ── Folder window: experience cards ── */
+    .exp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .exp-card {
+      display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 0;
+      padding: 16px; border-radius: 12px; border: 1px solid rgba(0,0,0,0.10); background: #fff;
+      font: inherit; cursor: pointer; transition: background .15s, box-shadow .15s, transform .15s;
+    }
+    .exp-card:hover { background: #f6f6f8; box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
+    .exp-card:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+    .exp-card > img, .exp-card > div:first-child { margin-bottom: 12px; flex-shrink: 0; }
+    .exp-card-role { font-size: 14px; font-weight: 600; color: #1a1a1a; letter-spacing: -0.01em; line-height: 1.25; }
+    .exp-card-co { font-size: 12px; font-weight: 500; color: #6e6e73; margin-top: 3px; line-height: 1.3; }
+    .exp-card-period { font-size: 11px; color: #6e6e73; margin-top: 2px; }
+    .exp-card-sum { font-size: 12.5px; line-height: 1.5; color: #333; margin: 10px 0 12px; }
+    .exp-card-more { margin-top: auto; font-size: 12px; font-weight: 500; color: #0071e3; text-decoration: none; }
+    .exp-card-more:hover { text-decoration: underline; }
+
     /* ── Now Playing widget ──────────────────────────────────────
        Compact square macOS-style widget, upper-left of the desktop.
     ─────────────────────────────────────────────────────────── */
@@ -750,14 +770,12 @@
       justify-content: flex-start;
       gap: 8px;
       padding: 10px 10px 10px;
-      border-radius: 28px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.10) 100%);
-      backdrop-filter: blur(28px) saturate(1.4);
-      -webkit-backdrop-filter: blur(28px) saturate(1.4);
-      border: 1px solid rgba(255, 255, 255, 0.32);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.38),
-        0 8px 28px rgba(0, 0, 0, 0.28);
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
       z-index: 10;
       max-width: none;
       user-select: none;
@@ -793,8 +811,16 @@
       flex-shrink: 0;
       cursor: default;
     }
-    /* Spotify only offers a 352px square layout, so shrink it to 50% with a transform */
-    .np-embed iframe { display: block; width: 352px; height: 352px; border: 0; transform: scale(0.5); transform-origin: 0 0; }
+    .np-embed { position: relative; }
+    .np-embed .np-play {
+      position: absolute; top: 0; left: 0; width: 176px; height: 176px; max-width: none; padding: 0; border: 0; border-radius: 12px;
+      background: center / cover no-repeat; cursor: pointer; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .np-play::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,0.28); transition: background .15s; }
+    .np-play:hover::after { background: rgba(0,0,0,0.42); }
+    .np-play svg { position: relative; z-index: 1; width: 44px; height: 44px; filter: drop-shadow(0 2px 6px rgba(0,0,0,.4)); }
+    .np-play:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
     .np-art {
       width: 88px;
       height: 88px;
@@ -841,12 +867,6 @@
       outline-offset: 2px;
     }
     .np-play { width: 44px; height: 44px; }
-    .now-playing.is-playing {
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.42),
-        0 8px 28px rgba(0, 0, 0, 0.28),
-        0 0 0 1px rgba(255, 255, 255, 0.18);
-    }
 
     /* ── Reduced motion ─────────────────────────────────────────
        Disable all non-essential transitions and transform-based
@@ -875,9 +895,6 @@
         animation: none !important;
       }
       /* Suppress transform-based hover lift — keep cursor/opacity feedback */
-      .desktop-icon:hover {
-        filter: drop-shadow(0 4px 8px rgba(0,0,0,0.25)) !important;
-      }
       .dock-icon:hover {
         transform: none !important;
       }
@@ -894,7 +911,10 @@
     <!-- Now Playing widget: the title is the drag handle; the Spotify player is visible and clickable -->
     <div class="now-playing" id="now-playing" aria-label="Now Playing: A Fire Inside Of Me by Lucas Dekker">
       <div class="np-title" id="np-title">A Fire Inside Of Me</div>
-      <div class="np-embed"><div id="embed-iframe"></div></div>
+      <div class="np-embed">
+        <button class="np-play" id="np-play" type="button" aria-label="Play preview" style="background-image:url('assets/audio/art.jpg')"></button>
+      </div>
+      <audio id="np-audio" src="assets/audio/a-fire-inside-of-me-preview.m4a" preload="none"></audio>
     </div>
 
     <!-- Dock -->
@@ -902,26 +922,25 @@
       <button class="dock-icon" id="btn-notes" title="Notes" aria-label="Open Notes">
         <img src="assets/icons/notes.png" alt="" aria-hidden="true" />
       </button>
-      <button class="dock-icon" id="btn-mise" title="Mise" aria-label="Open Mise">
-        <img src="assets/logos/mise.png" alt="" aria-hidden="true" style="width:81.25%;height:81.25%;margin:auto;border-radius:22%" />
-      </button>
       <button class="dock-icon" id="btn-photos-viewer" title="Photos" aria-label="Open Photos">
         <img src="assets/icons/photos-app.png" alt="" aria-hidden="true" />
       </button>
-      <a class="dock-icon" href="https://drive.google.com/file/d/1BlEagKubbpzXUNEgaXmI-65F-ql6arxb/view?usp=sharing" target="_blank" rel="noopener" title="Resume" aria-label="Resume (opens in new tab)">
+      <a class="dock-icon" href="https://drive.google.com/file/d/1eYul8xBmNQsqnWmUlEJLGKwVCil4eFQ7/view?usp=sharing" target="_blank" rel="noopener" title="Resume" aria-label="Resume (opens in new tab)">
         <img src="assets/icons/documents.png" alt="" aria-hidden="true" />
       </a>
       <a class="dock-icon" href="https://github.com/keanharrison" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub (opens in new tab)">
         <img src="assets/icons/github.png" alt="" aria-hidden="true" />
       </a>
-      <a class="dock-icon" href="https://www.linkedin.com/in/keanh/" target="_blank" rel="noopener" title="LinkedIn" aria-label="LinkedIn (opens in new tab)">
+      <a class="dock-icon" href="https://www.linkedin.com/in/keanh/" target="_blank" rel="noopener" title="LinkedIn" aria-label="LinkedIn, 3 notifications (opens in new tab)">
         <img src="assets/icons/linkedin.png" alt="" aria-hidden="true" />
+        <span class="dock-badge" aria-hidden="true">3</span>
       </a>
       <a class="dock-icon" href="https://www.instagram.com/keanharrison/" target="_blank" rel="noopener" title="Instagram" aria-label="Instagram (opens in new tab)">
         <img src="assets/icons/instagram.png" alt="" aria-hidden="true" />
       </a>
-      <a class="dock-icon" href="https://x.com/keanharr" target="_blank" rel="noopener" title="X" aria-label="X / Twitter (opens in new tab)">
+      <a class="dock-icon" href="https://x.com/keanharr" target="_blank" rel="noopener" title="X" aria-label="X / Twitter, 5 notifications (opens in new tab)">
         <img src="assets/icons/x.png" alt="" aria-hidden="true" />
+        <span class="dock-badge" aria-hidden="true">5</span>
       </a>
     </div>
 
@@ -937,7 +956,6 @@
     // Click outside any open window (but not the dock) → close all windows
     desktop.addEventListener('mousedown', e => {
       if (!e.target.closest('.desktop-icon')) {
-        document.querySelectorAll('.desktop-icon.selected').forEach(i => i.classList.remove('selected'));
       }
       if (!e.target.closest('.mac-window') && !e.target.closest('.dock')) {
         // winClose dispatches 'close-window' immediately (clears state vars)
@@ -1084,11 +1102,13 @@
     // Each desktop folder is a category; its window lists these experiences newest-first.
     // Desktop: the Mise file plus two folders (red / blue), each listing its experiences newest-first.
     const EXPERIENCES = [
-      { id: 'work-experience', name: 'Work Experience', folderIcon: 'assets/icons/folder.png',
+      { id: 'work-experience', name: 'Work Experience', label: 'Work<br>Experience', folderIcon: 'assets/icons/folder.png',
         colorFilter: 'hue-rotate(155deg) saturate(1.6) brightness(0.95)',
-        items: ['booz-allen', 'uva-darden', 'anthropic', 'stealth-startup', 'johnson-controls', 'beats-by-dre', 'keanfit'] },
+        items: ['mise', 'formula', 'booz-allen', 'uva-darden', 'stealth-startup', 'johnson-controls', 'beats-by-dre', 'keanfit'] },
       { id: 'projects', name: 'Projects', folderIcon: 'assets/icons/folder.png', colorFilter: '',
-        items: ['bundlr', 'tsg'], hideResumeNote: true },
+        items: ['bundlr', 'anthropic', 'tsg'], hideResumeNote: true },
+      // Mise app: a rounded-square app icon under the folders; opens the same window as the dock icon
+      { id: 'mise-app', name: 'Mise', file: true, folderIcon: 'assets/logos/mise.png', onOpen: () => openMise() },
     ];
 
     // ══════════════════════════════════════════
@@ -1096,25 +1116,19 @@
     // ══════════════════════════════════════════
     const EXPERIENCE_CONTENT = {
       'mise': {
-        company: 'Co-Founder & AI Solutions Engineer',
-        role: 'Mise',
-        period: 'September 2026 – Present',
+        company: 'Mise',
+        role: 'Co-Founder',
+        period: 'Oct 2026 – Present',
         logo: 'assets/logos/mise.png',
+        summary: "Co-founded a software and AI automation studio for small businesses.",
         linksTop: true,
         links: [
           { label: 'Website', href: 'https://mise-iq.com' },
           { label: 'LinkedIn', href: 'https://www.linkedin.com/company/mise-company/' },
           { label: 'hello@mise-iq.com', href: 'mailto:hello@mise-iq.com' },
         ],
-        description: 'Mise is a service-based company that builds pragmatically bespoke software to improve business outcomes for small-to-medium-sized businesses.',
+        description: 'Mise helps small and midsize businesses save time and simplify their operations through custom software, AI, and automation.',
         skills: ['AI Enablement Training', 'Website Design', 'Custom Internal Tools'],
-        get extra() {
-          return `<div style="border-top:1px solid rgba(0,0,0,0.08);margin-top:16px;padding-top:14px;">
-            <div style="font-size:13px;font-weight:600;color:#1a1a1a;margin-bottom:4px;">Co-Founders</div>
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;"><span style="font-size:13.5px;color:#333;"><span style="font-weight:600;color:#1a1a1a;">Kean Harrison</span>, 4th year at UVA</span>${linkHTML({ label: 'LinkedIn', href: 'https://www.linkedin.com/in/keanh/' })}</div>
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;"><span style="font-size:13.5px;color:#333;"><span style="font-weight:600;color:#1a1a1a;">Diego Bartra</span>, 3rd year at UVA</span>${linkHTML({ label: 'LinkedIn', href: 'https://www.linkedin.com/in/diegorbartra/' })}</div>
-          </div>`;
-        },
       },
       'bundlr': {
         company: 'Shopify APM take-home',
@@ -1122,131 +1136,127 @@
         period: 'November 2026',
         logo: 'assets/bundlr-logo.svg',
         description: "Bundlr is a shopping agent I built for Shopify's APM interview process. It uses Shopify's Catalog API and the Universal Commerce Protocol to help first-time bundle buyers shop with less stress and more confidence. The persona is an incoming college freshman who needs a lot of unfamiliar things for their dorm and doesn't know where to start. They describe what they need in their own words, Bundlr finds options with ratings, store standing and ship dates, and they review one order across stores before approving it. The prototype runs on sample data.",
+        summary: "A shopping agent for first-time bundle buyers, built for Shopify's APM take-home.",
         link: { label: 'shopify-apm-take-home.vercel.app', href: 'https://shopify-apm-take-home.vercel.app' },
         skills: ['Prototyping', 'Requirements Gathering', 'Product Management', 'AI Agents', 'API Integration', 'User Research', 'UX Design'],
       },
+      'formula': {
+        summary: "Leading a client growth audit and building an AI evaluation framework.",
+        company: 'Formula',
+        role: 'Associate Growth Product Manager Intern',
+        period: 'Nov 2026 – Present',
+        logo: 'assets/logos/formula.png',
+        bullets: [
+          'Leading a client growth audit, validating AI-generated insights through independent UX analysis and translating findings into a prioritized roadmap of conversion optimization experiments.',
+          "Developing an evaluation framework for Formula's internal AI tools, partnering with engineers to assess output quality, identify failure modes, and improve reliability.",
+        ],
+        skills: ['Growth', 'Product Management', 'UX Analysis', 'AI Evaluation', 'Conversion Optimization'],
+      },
       'booz-allen': {
-        description: "Built LUMA, a decision-support platform for DoD clients, designing the React/TypeScript frontend and integrating MCP/API workflows across 1,000+ synthetic data points. Turned stakeholder discovery into PRDs and wireframes, and presented LUMA to Booz Allen's C-suite.",
+        summary: "Led product development of LUMA, a decision-support platform for DoW clients.",
         company: 'Booz Allen Hamilton',
         role: 'Product Engineer Intern',
-        period: 'Jun – Aug 2026 · 3 months',
+        period: 'Jun – Aug 2026',
         logo: 'assets/logos/booz-allen.jpg',
         bullets: [
-          'Built LUMA, a decision-support platform for DoD clients, designing its frontend in React/TypeScript.',
-          'Integrated MCP/API workflows across 1,000+ synthetic data points.',
-          'Turned stakeholder discovery into PRDs, wireframes, and feature requirements.',
-          'Presented LUMA to Booz Allen\'s C-suite.',
+          'Led end-to-end product development of LUMA, a decision-support platform for DoW clients, translating user interviews and Navy stakeholder feedback into product requirements and feature priorities.',
+          "Owned frontend development in React/TypeScript, drove UI architecture and user testing, and presented LUMA to Booz Allen's C-suite.",
         ],
         skills: ['React', 'TypeScript', 'MCP', 'Figma', 'Product Management', 'User Research'],
       },
       'uva-darden': {
-        description: 'Co-founded Vantage, an AI fintech startup selected for Darden iLab, then Speak, whose mobile-first MVP I engineered in Next.js. Ran 30 discovery interviews and presented to investors at Demo Night.',
-        company: 'UVA Darden School of Business',
-        role: 'Co-Founder & CTO',
-        period: 'Nov 2025 – Jun 2026 · 8 months',
+        summary: "Co-founded Vantage and Speak, two AI startups, in Darden's i.Lab.",
+        company: 'UVA Darden School of Business (i.Lab Incubator)',
+        role: 'Co-Founder & Product Lead',
+        period: 'Nov 2025 – Aug 2026',
         logo: 'assets/logos/uva-darden.jpg',
         links: [
           { label: 'Darden iLab', href: 'https://www.darden.virginia.edu/batten-institute/entrepreneurship/ilab' },
         ],
         bullets: [
-          'Co-founded Vantage, an AI fintech startup selected for Darden iLab.',
-          'Conducted 30 discovery interviews and built a Python savings simulation.',
-          'Co-founded Speak (2nd venture) and engineered its mobile-first MVP in Next.js 14, React, and TypeScript.',
-          'Presented product vision and technical architecture to investors at Demo Night.',
+          'Co-founded Vantage, an AI-powered savings autopilot; conducted 30 discovery interviews and built a Python algorithm to validate the product, informing a venture pivot.',
+          'Co-founded Speak, an at-home pet health startup; built a Next.js MVP with a deterministic AI screening pipeline. Presented to investors.',
         ],
-        skills: ['Entrepreneurship', 'Python', 'Next.js', 'React', 'TypeScript', 'Product Validation', 'Technical Architecture'],
+        skills: ['Entrepreneurship', 'Python', 'Next.js', 'React', 'TypeScript', 'Product Validation'],
       },
       'anthropic': {
-        description: 'Selected to represent Anthropic at UVA, driving 300+ Claude signups through demos and outreach. Organized the Claude for Good Hackathon, where 175+ attendees across 45 teams built AI tools for UVA.',
+        summary: "Represent Anthropic at UVA and organized a 175+ person hackathon.",
         company: 'Anthropic',
         role: 'Product Ambassador',
-        period: 'Aug – Dec 2025 · 5 months',
+        period: 'Aug 2025 – Present',
         logo: 'assets/logos/anthropic.jpg',
         links: [
           { label: 'Claude for Good — Event Recap', href: 'https://experience.mcintire.virginia.edu/event-recap/claude-for-good-hackathon-showcases-student-ingenuity-and-the-future-of-ai-at-uva/' },
           { label: 'Claude for Good — Event Page', href: 'https://events.mcintire.virginia.edu/event/claude-for-good-hackathon' },
         ],
         bullets: [
-          'Selected to represent Anthropic at UVA.',
-          'Drove 300+ Claude signups through demos and outreach.',
-          'Organized the Claude for Good Hackathon with Anthropic and McIntire.',
-          'Helped 175+ attendees across 45 teams build AI tools for UVA.',
+          'Selected to represent Anthropic at UVA; drove 300+ user signups through product demos, tabling, and organic distribution.',
+          'Organized the Claude for Good Hackathon with the McIntire School of Commerce with 175+ attendees.',
         ],
         skills: ['Product Demos', 'Community Growth', 'Event Leadership', 'AI', 'Public Speaking'],
       },
       'stealth-startup': {
-        description: 'Built a RAG pipeline giving LLMs long-term context retention, improving response relevance 70% and accuracy 58%. Evaluated retrieval strategies and latency tradeoffs for founder decision-support workflows.',
+        summary: "Built a RAG architecture that lifted AI response relevance 70%.",
         company: 'Stealth Startup',
-        role: 'Technical Product Manager Intern',
-        period: 'Jul – Sep 2025 · 3 months',
+        role: 'Product Manager Intern',
+        period: 'Jul – Sep 2025',
         logo: 'assets/logos/stealth-startup.jpg',
         bullets: [
-          'Built a RAG pipeline for long-term LLM context retention.',
-          'Improved response relevance 70% and accuracy 58%.',
-          'Evaluated vector retrieval strategies and latency tradeoffs.',
-          'Optimized retrieval for founder decision-support workflows.',
+          'Identified missing long-term context retention as the root cause of irrelevant AI responses; implemented a RAG architecture to ground outputs in stored data, improving response relevance 70% and accuracy 58%.',
+          'Evaluated retrieval accuracy and latency tradeoffs to improve real-time responsiveness for founder decision-making.',
         ],
         skills: ['RAG', 'LLMs', 'Vector Retrieval', 'Product Management', 'AI Systems'],
       },
       'johnson-controls': {
-        description: 'Analyzed 4,000 customer data points to find conversion drop-offs and generated $7K+ in sales pipeline in the first month. Ranked as the top-performing sales intern.',
+        summary: "Lifted conversion 37% and generated $7k+ in pipeline.",
         company: 'Johnson Controls International',
         role: 'Sales Engineer Intern',
-        period: 'May – Aug 2025 · 4 months',
+        period: 'May – Aug 2025',
         logo: 'assets/logos/johnson-controls.jpg',
         bullets: [
-          'Analyzed 4,000 customer data points to identify conversion drop-offs.',
-          'Generated $7K+ in sales pipeline in month 1 of the internship.',
-          'Ranked as the top-performing sales intern.',
-          'Delivered analytical findings to manager.',
+          'Increased conversion 37% and generated $7k+ pipeline by analyzing 4k customer data points to identify key drop-off drivers.',
+          'Ranked top-performing sales intern; requested/completed additional data analysis beyond core sales responsibilities.',
         ],
         skills: ['Sales Engineering', 'Data Analysis', 'Customer Insights', 'Pipeline Analysis', 'Excel'],
       },
       'beats-by-dre': {
-        description: "Analyzed 4,945 reviews across 54 competitor products to surface Gen Z feature gaps. Developed an all-in-one speaker concept and delivered a PRD to Beats' Lead Product Managers.",
+        summary: "Analyzed 4,945 reviews to shape a new speaker concept.",
         company: 'Beats by Dre',
         role: 'Product Analyst',
-        period: 'Mar – May 2025 · 3 months',
+        period: 'Mar – May 2025',
         logo: 'assets/logos/beats-by-dre.jpg',
         bullets: [
-          'Analyzed 4,945 reviews across 54 competitor products.',
-          'Identified Gen Z feature gaps and product tradeoffs.',
-          'Developed an all-in-one speaker concept from the research.',
-          'Delivered a PRD and final recommendation to Lead Product Managers at Beats.',
+          'Analyzed 4,945 reviews across 54 competitor products to surface Gen Z feature gaps, tradeoffs, and buying motivations for a new all-in-one speaker concept.',
+          'Delivered PRD and final product recommendation to Lead PMs, incorporating value, design, and durability insights from an 8-week sprint.',
         ],
         skills: ['Product Analytics', 'Competitive Research', 'Consumer Insights', 'PRDs', 'Product Strategy'],
       },
       'keanfit': {
-        description: 'Founded KeanFit to close an affordability gap in personal training, building the market analysis, website, and acquisition strategy. Acquired all 9 Q1 clients and improved tracked outcomes 27%.',
+        summary: "Founded a mobile training service and signed 9 clients in Q1.",
         company: 'KeanFit LLC',
         role: 'Founder',
-        period: 'Aug 2023 – Mar 2025 · 1 yr 8 mo',
+        period: 'Aug 2023 – Mar 2025',
         logo: 'assets/logos/keanfit.png',
         links: [
           { label: 'View on LinkedIn', href: 'https://www.linkedin.com/company/keanfit/posts/?viewAsMember=true' },
         ],
         bullets: [
-          'Identified an affordability gap in personal training and founded KeanFit.',
-          'Built the business\'s market analysis, website, and acquisition strategy.',
-          'Acquired all 9 Q1 clients through LinkedIn, web, and direct outreach.',
-          'Delivered fitness programs that improved tracked outcomes 27%.',
+          'Identified an affordability gap in personal training while working as a certified trainer; founded KeanFit LLC as a mobile training service.',
+          'Acquired 9 Q1 clients through a self-built website, LinkedIn, and direct outreach, delivering personalized fitness and nutrition plans that improved health outcomes 27%.',
         ],
         skills: ['Entrepreneurship', 'Market Analysis', 'Client Acquisition', 'Sales', 'Fitness Programming'],
       },
       'tsg': {
-        description: 'Led a 5-person team over an 80-day engagement evaluating OpenAI, Gemini, and Grok for public-sector Oracle deployment. Designed a 24-task benchmark and delivered go/no-go LLM procurement recommendations.',
+        summary: "Led a 5-person team benchmarking OpenAI, Gemini, and Grok for Oracle.",
         company: 'Technē Strategy Group',
-        role: 'Tech Lead',
-        period: 'Jan – May 2026 · 5 months',
+        role: 'Project Lead',
+        period: 'Jan – May 2026',
         logo: 'assets/logos/tsg.png',
         links: [
           { label: 'Technē on Instagram', href: 'https://www.instagram.com/tsguva/' },
         ],
         bullets: [
-          'Evaluated OpenAI, Gemini, and Grok for public-sector Oracle deployment.',
-          'Designed a 24-task benchmark for agentic and reasoning capabilities.',
-          'Delivered go/no-go LLM procurement recommendations.',
-          'Led a 5-person team across an 80-day engagement.',
+          'Led a 5-person team over 80 days to build a 24-task benchmark comparing OpenAI, Gemini, and Grok on Oracle Cloud Infrastructure, then presented a recommendation on which models a US public-sector Oracle deployment should use to Oracle stakeholders.',
         ],
         skills: ['LLM Evaluation', 'Benchmarking', 'Team Leadership', 'AI Strategy', 'OCI'],
       },
@@ -1263,11 +1273,24 @@
     }
 
     function buildWindowContent(id, exp) {
-      // Category folder: stack each experience, separated by a gray line (the window scrolls)
+      // Category folder: a grid of compact cards (3 across); clicking a card opens its full write-up
       if (exp && exp.items) {
-        const divider = '<div style="border-top:1px solid rgba(0,0,0,0.12);margin:28px 0;"></div>';
-        const resumeNote = '<p style="font-size:13px;color:#444;margin:0 0 24px;">Check out my <a href="https://drive.google.com/file/d/1BlEagKubbpzXUNEgaXmI-65F-ql6arxb/view?usp=sharing" target="_blank" rel="noopener" style="color:#0071e3;text-decoration:none;font-weight:500;">resume</a> for more</p>';
-        return (exp.hideResumeNote ? '' : resumeNote) + exp.items.map(itemId => buildWindowContent(itemId, { name: '', folderIcon: exp.folderIcon })).join(divider);
+        const resumeNote = '<p style="font-size:13px;color:#444;margin:0 0 18px;">Check out my <a href="https://drive.google.com/file/d/1eYul8xBmNQsqnWmUlEJLGKwVCil4eFQ7/view?usp=sharing" target="_blank" rel="noopener" style="color:#0071e3;text-decoration:none;font-weight:500;">resume</a> for more</p>';
+        const cards = exp.items.map(itemId => {
+          const c = EXPERIENCE_CONTENT[itemId] || {};
+          const logo = c.logo
+            ? `<img src="${c.logo}" alt="" style="width:44px;height:44px;object-fit:contain;border-radius:10px;display:block;" />`
+            : `<div style="width:44px;height:44px;border-radius:10px;background:#1a1a1a;color:#fff;font-weight:700;font-size:20px;display:flex;align-items:center;justify-content:center;">${(c.company || '?')[0]}</div>`;
+          return `<div class="exp-card" data-exp-id="${itemId}" role="button" tabindex="0" aria-label="${c.role || ''}, ${c.company || ''}: open details">
+            ${logo}
+            <div class="exp-card-role">${c.role || ''}</div>
+            <div class="exp-card-co">${c.company || ''}</div>
+            <div class="exp-card-period">${c.period || ''}</div>
+            <p class="exp-card-sum">${c.summary || c.description || ''}</p>
+            <a class="exp-card-more" href="https://drive.google.com/file/d/1eYul8xBmNQsqnWmUlEJLGKwVCil4eFQ7/view?usp=sharing" target="_blank" rel="noopener">Read more ›</a>
+          </div>`;
+        }).join('');
+        return (exp.hideResumeNote ? '' : resumeNote) + `<div class="exp-grid">${cards}</div>`;
       }
       const d = EXPERIENCE_CONTENT[id] || {};
       const company = d.company || exp.name;
@@ -1312,6 +1335,7 @@
         </div>
         ${links.length && d.linksTop ? `<div style="display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:16px;">${links.map(linkHTML).join('')}</div>` : ''}
         ${d.description ? `<p style="font-size:13.5px;line-height:1.65;color:#333;margin:0 0 16px;">${d.description}</p>` : ''}
+        ${bullets ? `<ul style="margin:0 0 16px;padding-left:20px;">${bullets}</ul>` : ''}
         ${skills ? `
         <div style="margin-bottom:${links.length ? '16px' : '0'};">
           <div style="display:flex;flex-wrap:wrap;gap:6px;">${skills}</div>
@@ -1332,7 +1356,7 @@
     // ══════════════════════════════════════════
 
     function DesktopItem(exp) {
-      const { id, name, folderIcon, left, top, right, colorFilter = '', onOpen = null } = exp;
+      const { id, name, label, folderIcon, left, top, right, colorFilter = '', onOpen = null } = exp;
       const el = document.createElement('button');
       el.className = 'desktop-icon';
       el.dataset.id = id;
@@ -1343,12 +1367,12 @@
       const imgStyle = colorFilter ? ` style="filter:${colorFilter}"` : '';
       el.innerHTML = exp.file ? `
         <div class="folder-wrap"><div class="file-page"><img src="${folderIcon}" alt="" aria-hidden="true" /></div></div>
-        <span class="icon-label" aria-hidden="true">${name}</span>
+        <span class="icon-label" aria-hidden="true">${label || name}</span>
       ` : `
         <div class="folder-wrap">
           <img class="folder-base" src="${folderIcon}" alt="" aria-hidden="true"${imgStyle} />
         </div>
-        <span class="icon-label" aria-hidden="true">${name}</span>
+        <span class="icon-label" aria-hidden="true">${label || name}</span>
       `;
 
       // ── Drag logic ──
@@ -1406,14 +1430,40 @@
         document.addEventListener('mouseup',   onUp);
       });
 
+      // Category windows are wider; clicking a card opens that experience's full write-up
+      function openFolderWindow() {
+        const dr = desktop.getBoundingClientRect();
+        const win = MacWindow({ title: exp.title || name, width: Math.min(940, Math.round(dr.width - 40)), children: buildWindowContent(id, exp) });
+        if (exp.items) {
+          const openCard = e => {
+            if (e.target.closest('a')) return; // Read more → resume, handled by the browser
+            const card = e.target.closest('.exp-card');
+            if (!card) return;
+            const itemId = card.dataset.expId;
+            if (openWindows[itemId]) {
+              if (openWindows[itemId]._minimized) openWindows[itemId].restore(); else openWindows[itemId].style.zIndex = ++_zTop;
+              return;
+            }
+            const d = EXPERIENCE_CONTENT[itemId] || {};
+            const w = MacWindow({ title: d.company || itemId, children: buildWindowContent(itemId, { name: '', folderIcon: exp.folderIcon }) });
+            openWindows[itemId] = w;
+            w.addEventListener('close-window', () => delete openWindows[itemId]);
+            winOpen(w, desktop);
+          };
+          win.addEventListener('click', openCard);
+          win.addEventListener('keydown', e => {
+            if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('exp-card')) { e.preventDefault(); openCard(e); }
+          });
+        }
+        openWindows[id] = win;
+        win.addEventListener('close-window', () => delete openWindows[id]);
+        winOpen(win, desktop);
+      }
+
       // ── Click / double-click ──
       let lastClickTime = 0;
       el.addEventListener('click', () => {
         if (didDrag) return; // drag ended — ignore
-
-        // Select
-        document.querySelectorAll('.desktop-icon').forEach(i => i.classList.remove('selected'));
-        el.classList.add('selected');
 
         // Double-click detection
         const now = Date.now();
@@ -1428,10 +1478,7 @@
               openWindows[id].style.zIndex = ++_zTop;
             }
           } else {
-            const win = MacWindow({ title: exp.title || name, children: buildWindowContent(id, exp) });
-            openWindows[id] = win;
-            win.addEventListener('close-window', () => delete openWindows[id]);
-            winOpen(win, desktop);
+            openFolderWindow();
           }
         }
         lastClickTime = now;
@@ -1441,8 +1488,6 @@
       el.addEventListener('keydown', e => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
         e.preventDefault(); // prevent page scroll on Space
-        document.querySelectorAll('.desktop-icon').forEach(i => i.classList.remove('selected'));
-        el.classList.add('selected');
         el.classList.add('is-opened');
         if (onOpen) {
           onOpen();
@@ -1453,10 +1498,7 @@
             openWindows[id].style.zIndex = ++_zTop;
           }
         } else {
-          const win = MacWindow({ title: exp.title || name, children: buildWindowContent(id, exp) });
-          openWindows[id] = win;
-          win.addEventListener('close-window', () => delete openWindows[id]);
-          winOpen(win, desktop);
+          openFolderWindow();
         }
       });
 
@@ -1467,7 +1509,7 @@
 
     // Final desktop layout: folders at the left, positioned as % of the desktop (center-x, top)
     // so they land in the same relative spot on any screen. Refresh restores this; dragging moves one freely.
-    const FOLDER_POS = { 'work-experience': [4.6, 4.7], 'projects': [4.4, 17.9] };
+    const FOLDER_POS = { 'work-experience': [4.6, 4.7], 'projects': [4.4, 17.9], 'mise-app': [4.5, 31.1] };
     function layoutDesktopFolders() {
       const dr = desktop.getBoundingClientRect();
       Object.entries(FOLDER_POS).forEach(([id, [cx, top]]) => {
@@ -1491,10 +1533,10 @@
         id: 'about-me',
         title: 'About Me',
         content: [
-          `I'm Kean Harrison, a senior at UVA, studying Computer Science and Business.`,
-          `I'm a builder (of communities and products) who brings light to the dark.`,
-          `Currently, I'm building bespoke software for local restaurants in C'Ville and actively seeking full-time opportunities in product and forward deployment in NYC or SF.`,
-          `Let's connect!\n\n<a href="https://drive.google.com/file/d/1BlEagKubbpzXUNEgaXmI-65F-ql6arxb/view?usp=sharing" target="_blank" rel="noopener">Resume</a>\n<a href="mailto:kean.thurman.harrison@gmail.com">kean.thurman.harrison@gmail.com</a>\n<a href="https://www.linkedin.com/in/keanh/" target="_blank" rel="noopener">LinkedIn</a>`,
+          `I'm Kean Harrison, a fourth-year at UVA, studying Computer Science and Business.`,
+          `I'm a builder of communities and products, seeking to shed light into the dark.`,
+          `Currently building Mise (<a href="https://mise-iq.com" target="_blank" rel="noopener">mise-iq.com</a>) and seeking May 2027 full-time Product Management roles in NYC or SF.`,
+          `I'd love to connect!\n\n<a href="https://drive.google.com/file/d/1eYul8xBmNQsqnWmUlEJLGKwVCil4eFQ7/view?usp=sharing" target="_blank" rel="noopener">Resume</a>\n<a href="mailto:kean.thurman.harrison@gmail.com">kean.thurman.harrison@gmail.com</a>\n<a href="https://www.linkedin.com/in/keanh/" target="_blank" rel="noopener">LinkedIn</a>`,
         ],
         createdAt: new Date('2026-09-05T21:51:00'),
       },
@@ -1597,8 +1639,8 @@
 
     btnNotes.addEventListener('click', () => openNotes());
 
-    // ── Mise app (dock) ──
-    document.getElementById('btn-mise').addEventListener('click', () => {
+    // ── Mise app (desktop icon) ──
+    function openMise() {
       const id = 'mise';
       if (openWindows[id]) {
         if (openWindows[id]._minimized) openWindows[id].restore();
@@ -1610,7 +1652,7 @@
       openWindows[id] = win;
       win.addEventListener('close-window', () => delete openWindows[id]);
       winOpen(win, desktop);
-    });
+    }
 
 
     // ══════════════════════════════════════════
@@ -1860,21 +1902,10 @@
     }
 
     // ══════════════════════════════════════════
-    // Now Playing widget — Spotify iFrame API
+    // Now Playing widget — 30s audio preview
     // ══════════════════════════════════════════
 
-    // Track metadata (do not modify — sourced from Spotify oEmbed)
-    const TRACK = {
-      title:  'A Fire Inside Of Me',
-      artist: 'Lucas Dekker',
-      art:    'https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02eaa0c85efe336c94d86bf532',
-      uri:    'spotify:track:3N5JcXOMWU0J1lZcJrAVms',
-      url:    'https://open.spotify.com/track/3N5JcXOMWU0J1lZcJrAVms',
-    };
-
-    // Shared state — accessed by both initNowPlaying() and onSpotifyIframeApiReady
-    let _embedController = null;
-    let _npPlaying       = false;
+    let _npPlaying = false;
 
     const _NP_ICONS = {
       play:  `<svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M8 5v14l11-7z"/></svg>`,
@@ -1942,24 +1973,36 @@
 
     })();
 
-    // Called once by the Spotify iFrame API script after it loads
-    window.onSpotifyIframeApiReady = function(IFrameAPI) {
-      const element = document.getElementById('embed-iframe');
-      if (!element) return;
-
-      IFrameAPI.createController(
-        element,
-        { uri: TRACK.uri, width: '352', height: '352' },
-        function(controller) {
-          _embedController = controller;
-
-          // Keep the widget's glow in sync with Spotify's own play/pause button
-          controller.addListener('playback_update', function(e) {
-            _npSetPlayUI(!e.data.isPaused);
-          });
-        }
-      );
-    };
+    // Play/pause the preview; the widget glow follows the audio state
+    (function initNowPlayingAudio() {
+      const audio = document.getElementById('np-audio');
+      const btn   = document.getElementById('np-play');
+      const setIcon = p => {
+        btn.innerHTML = p ? _NP_ICONS.pause : _NP_ICONS.play;
+        btn.setAttribute('aria-label', p ? 'Pause preview' : 'Play preview');
+        _npSetPlayUI(p);
+      };
+      setIcon(false);
+      audio.preload = 'auto';
+      // Hard boundary: the button is the ONLY thing that can start or stop playback.
+      let wanted = false;
+      const PASSES = 2;   // the preview is ~30s, so two passes ≈ 60s, then it stops
+      let pass = 1;
+      btn.addEventListener('click', () => {
+        if (wanted) { wanted = false; audio.pause(); setIcon(false); return; }
+        wanted = true;
+        if (audio.error) audio.load();
+        audio.play().catch(() => { wanted = false; setIcon(false); });
+      });
+      // Anything else that tries to start it (media keys, browser, autoplay) is reverted
+      audio.addEventListener('play',  () => { if (!wanted) { audio.pause(); return; } setIcon(true); });
+      audio.addEventListener('pause', () => { if (audio.ended) return; wanted = false; setIcon(false); });
+      audio.addEventListener('ended', () => {
+        if (wanted && pass < PASSES) { pass++; audio.currentTime = 0; audio.play().catch(() => { wanted = false; pass = 1; setIcon(false); }); return; }
+        wanted = false; pass = 1; setIcon(false);
+      });
+      audio.addEventListener('error', () => { wanted = false; setIcon(false); });
+    })();
 
     // ══════════════════════════════════════════
     // Photo viewer — click through slides (placeholders until real photos are added)
